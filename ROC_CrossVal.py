@@ -78,7 +78,7 @@ def ROC_CrossVal(RunDir,Dataset,Folds,model,num_classes,feats_size,average):
 
     num_classes=num_classes
     feats_size=feats_size
-    bags_csv = os.path.join('/home/m813r/Projects/VirtualStaining/MultipleInstanceLearning/EmbedderDataSets/LocalClusterMapper/KRT.csv')
+    bags_csv = os.path.join('KRT.csv')
     bags_path = pd.read_csv(bags_csv)
     Data = Splitter(bags_path, 0.2,data_key,Folds)
     All_labels = []
@@ -148,17 +148,3 @@ def ROC_CrossVal(RunDir,Dataset,Folds,model,num_classes,feats_size,average):
     plt.close()
 
 
-
-
-"""
-i_classifier = mil.FCLayer(in_size=512, out_size=2).cuda()
-b_classifier = mil.BClassifier(input_size=512, output_class=2, dropout_v=0,nonlinear=1).cuda()
-milnet = mil.MILNet(i_classifier, b_classifier).cuda()
-RunDir='/home/m813r/Projects/VirtualStaining/MultipleInstanceLearning/dsmil_model/DsmilTraining_debug/HNF+Threshold/09052023_224835'
-Dataset='HNF+Threshold'
-Folds=5
-num_classes=2
-feats_size=512
-average=True
-All_labels,All_predictions=ROC_CrossVal(RunDir,Dataset,Folds,milnet,num_classes,feats_size,average)
-"""

@@ -24,11 +24,6 @@ import matplotlib.pyplot as plt
 from ROC_CrossVal import ROC_CrossVal
 import time
 
-"""
-######
-bsub -gpu num=1:j_exclusive=yes:mode=exclusive_process:gmem=10G -L /bin/bash -q gpu "source /home/m813r/GitCode/maxrepo/Code/VirtualStaining/MILTraining/TrainMIL/.bashrcTrainMIL && python3 /home/m813r/GitCode/maxrepo/Code/VirtualStaining/MILTraining/TrainMIL/train_tcga_debug.py --dataset=KRT --featssize=1024 --seed=10 --Folds=15 --augment=False"
-######
-"""
 
 
 def shrink_down_feats(data, mode):
@@ -81,8 +76,6 @@ def get_bag_feats(csv_file_df, dataset, num_classes, args):
         feats_csv_path = 'datasets/tcga-dataset/tcga_lung_data_feats/' + csv_file_df.iloc[0].split('/')[1] + '.csv'
     else:
         feats_csv_path = csv_file_df.iloc[0]
-    if args.env == 'local':
-        feats_csv_path = feats_csv_path.replace('/dkfz/cluster/gpu/data/OE0441/m813r/', '/home/m813r/ClusterData/')
     df = torch.load(feats_csv_path)
     feats = df[torch.randperm(df.size()[0])]
     label = np.zeros(num_classes)
@@ -155,7 +148,6 @@ def test(test_df, milnet, criterion, optimizer, dataset, num_classes, feats_size
             bag_loss = criterion(bag_prediction.view(1, -1), bag_label.view(1, -1))
             max_loss = criterion(max_prediction.view(1, -1), bag_label.view(1, -1))
             loss = 0.5 * bag_loss + 0.5 * max_loss
-            # loss = 0.9 * bag_loss + 0.1 * max_loss
             total_loss = total_loss + loss.item()
             sys.stdout.write('\r Testing bag [%d/%d] bag loss: %.4f' % (i, len(test_df), loss.item()))
             sys.stdout.flush()
@@ -247,7 +239,6 @@ def log_elapsed_time(reference_time, event_name):
         f"Elapsed time for {str(event_name)}: {int(days)} days, {int(hours)} hours, {int(minutes)} minutes, {int(seconds)} seconds")
 
 
-print('#############Start of the Code ################')
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--dataset')
@@ -264,14 +255,9 @@ parser.add_argument('--featsExtractor')
 
 args = parser.parse_args()
 
-if args.env == 'cluster':
-    config = yaml.load(
-        open('/home/m813r/GitCode/maxrepo/Code/VirtualStaining/MILTraining_Efficient/TrainMIL/config.yaml', 'r'),
-        Loader=yaml.FullLoader)
-else:
-    config = yaml.load(open(
-        '/home/m813r/PycharmProjects/GitlabRepo/maxrepo/PDAC Subtyping/DeepLearningModel/Multiple Instance Learning/dsmil-wsi-master/config.yaml',
-        'r'), Loader=yaml.FullLoader)
+
+config = yaml.load(open('config.yaml', 'r'),Loader=yaml.FullLoader)
+
 
 dataset = str(args.dataset)
 feats_size = int(args.featssize)
@@ -293,16 +279,15 @@ feats_extractor = 'UNI'
 seed_everything(seed)
 
 gpu_index = (0,)
-if args.env == 'cluster':
-    outputDir = os.path.join(os.environ['EXPERIMENT_LOCATION'])
-else:
-    outputDir = '/home/m813r/Projects/VirtualStaining/MultipleInstanceLearning/Test'
+
+outputDir = os.path.join(os.environ['EXPERIMENT_LOCATION'])
+
 
 if args.checkpoint != None:
     OutPath_CheckpointKey = 'Checkpoint'
 else:
     OutPath_CheckpointKey = ''
-print('#############Start of the Code ################')
+
 OutPutDataSetDir = os.path.join(outputDir, dataset, OutPath_CheckpointKey, str(Folds), 'aug_' + augmentations,
                                 str(seed))
 if not os.path.exists(OutPutDataSetDir):
@@ -326,16 +311,9 @@ if model == 'dsmil':
 elif model == 'abmil':
     import abmil as mil
 
-if dataset == 'TCGA-lung-default':
-    bags_csv = 'datasets/tcga-dataset/TCGA.csv'
-else:
-    if args.env == 'cluster':
-        bags_csv = os.path.join(os.environ['DATASET_LOCATION'], dataset, dataset + '.csv')
-    else:
-        bags_csv = os.path.join('/home/m813r/ClusterData/PDACsubtyping/UNIEmbedderDatasets', dataset, dataset + '.csv')
-    # bags_csv = os.path.join('/home/m813r/Projects/VirtualStaining/MultipleInstanceLearning/Radiomics', dataset + '.csv')
-print(bags_csv)
-print('#############Start of the Code ################')
+
+bags_csv = os.path.join('Path.csv')
+
 sys.stdout.flush()
 bags_path = pd.read_csv(bags_csv)
 if dataset == 'HNF':
@@ -365,7 +343,7 @@ for f in range(len(Data[0])):
             if args.env == 'cluster':
                 state_dict_weights = torch.load(os.environ['MODEL_INIT'])
             else:
-                state_dict_weights = torch.load('/home/m813r/ClusterCheckpoints/MILTraining/init.pth')
+                state_dict_weights = torch.load('init.pth')
         try:
             milnet.load_state_dict(state_dict_weights, strict=False)
         except:
